@@ -404,6 +404,45 @@
     setTimeout(function () { $("ayuda").style.opacity = "1"; }, 9000);
   }
 
+
+  /* ---------- Compartir como IMAGEN (la página de verificación del QR envía la imagen aquí) ---------- */
+  (function () {
+    function aBlob(u) { var p = u.split(','), b = atob(p[1]), n = b.length, a = new Uint8Array(n); while (n--) a[n] = b.charCodeAt(n); return new Blob([a], { type: 'image/png' }); }
+    var ov = null, ult = null;
+    function verImagen(d) {
+      if (!ov) {
+        ov = document.createElement('div');
+        ov.style.cssText = 'position:fixed;inset:0;z-index:50;display:flex;align-items:center;justify-content:center;padding:16px;background:rgba(2,6,23,.9);font-family:system-ui,sans-serif';
+        ov.innerHTML = '<div style="width:100%;max-width:460px;max-height:100%;overflow:auto;text-align:center;color:#e2e8f0;font-size:13px">'
+          + '<img id="shImg" alt="Constancia verificada" style="width:100%;border-radius:20px;box-shadow:0 20px 50px -20px #000">'
+          + '<p>Mantenga presionada la imagen para <b>guardarla o compartirla</b> por WhatsApp.</p>'
+          + '<div style="display:flex;gap:10px"><button id="shOtra" style="flex:1;height:50px;border:0;border-radius:14px;color:#fff;font-weight:800;background:linear-gradient(135deg,#128c7e,#25d366)">Compartir</button>'
+          + '<a id="shDl" style="flex:1;height:50px;border-radius:14px;color:#fff;font-weight:800;display:flex;align-items:center;justify-content:center;text-decoration:none;background:#2563eb">Descargar</a>'
+          + '<button id="shX" style="flex:0 0 90px;height:50px;border:0;border-radius:14px;color:#fff;font-weight:800;background:rgba(255,255,255,.15)">Cerrar</button></div></div>';
+        document.body.appendChild(ov);
+        ov.querySelector('#shX').onclick = function () { ov.style.display = 'none'; };
+        ov.querySelector('#shOtra').onclick = function () { if (ult) compartir(ult, true); };
+      }
+      ov.querySelector('#shImg').src = d.img; var a = ov.querySelector('#shDl'); a.href = d.img; a.download = d.nombre || 'verificacion.png';
+      ov.style.display = 'flex';
+    }
+    function compartir(d, desdeAqui) {
+      ult = d;
+      try {
+        var f = new File([aBlob(d.img)], d.nombre || 'verificacion.png', { type: 'image/png' });
+        if (navigator.canShare && navigator.canShare({ files: [f] })) {
+          navigator.share({ files: [f], text: d.txt || '' }).catch(function (e) { if (!e || e.name !== 'AbortError') verImagen(d); });
+          return;
+        }
+      } catch (e) {}
+      verImagen(d);
+    }
+    window.addEventListener('message', function (e) {
+      var d = e.data; if (!d || typeof d !== 'object') return;
+      if (d.t === 'sired-hola' && e.source) { try { e.source.postMessage({ t: 'sired-listo' }, '*'); } catch (x) {} }
+      if (d.t === 'sired-compartir' && typeof d.img === 'string' && d.img.indexOf('data:image/png;base64,') === 0) compartir(d);
+    });
+  })();
   /* ---------- Pie de marca: circuito digital con pulsos eléctricos ---------- */
   (function () {
     var cv = $("pieFx"); if (!cv) return;
